@@ -762,5 +762,74 @@ document.addEventListener("DOMContentLoaded", () => {
    ===================================================================== */
 
 </script>
+  <script>
+  (function () {
+    function initPiSafe() {
+      if (window.Pi && typeof window.Pi.init === "function") {
+        try {
+          window.Pi.init({ version: "2.0", sandbox: false });
+        } catch (e) {
+          console.error("Pi.init error:", e);
+        }
+      }
+    }
+
+    function runPiAuth(targetBtn) {
+      initPiSafe();
+      if (!window.Pi || typeof window.Pi.authenticate !== "function") {
+        alert("مكتبة Pi غير متاحة حالياً. تأكد من فتح الرابط داخل Pi Browser.");
+        return;
+      }
+
+      var oldText = targetBtn ? targetBtn.innerText : "";
+      if (targetBtn) {
+        targetBtn.innerText = "جاري الدخول...";
+        targetBtn.disabled = true;
+      }
+
+      window.Pi.authenticate(["username"], function (payment) {
+        console.log("Incomplete payment:", payment);
+      })
+        .then(function (auth) {
+          var uname = auth && auth.user && auth.user.username ? auth.user.username : "";
+          if (targetBtn) {
+            targetBtn.innerText = uname ? "مرحباً @" + uname : "تم الدخول";
+            targetBtn.disabled = false;
+          }
+        })
+        .catch(function (err) {
+          console.error("Pi auth error:", err);
+          if (targetBtn) {
+            targetBtn.innerText = oldText || "تسجيل الدخول بـ Pi";
+            targetBtn.disabled = false;
+          }
+          alert("تعذر تسجيل الدخول: " + (err && err.message ? err.message : "حاول مرة أخرى"));
+        });
+    }
+
+    document.addEventListener(
+      "click",
+      function (e) {
+        var el = e.target;
+        while (el && el !== document.body) {
+          var txt = (el.innerText || el.textContent || "").trim();
+          if (
+            txt.indexOf("تسجيل الدخول بـ Pi") !== -1 ||
+            txt.indexOf("تسجيل الدخول بالباي") !== -1
+          ) {
+            e.preventDefault();
+            e.stopPropagation();
+            runPiAuth(el);
+            return;
+          }
+          el = el.parentElement;
+        }
+      },
+      true
+    );
+
+    initPiSafe();
+  })();
+</script>
 </body>
 </html>
