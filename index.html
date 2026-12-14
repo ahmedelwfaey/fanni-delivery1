@@ -792,14 +792,10 @@ document.addEventListener("DOMContentLoaded", () => {
       })
         .then(function (auth) {
           var uname = auth && auth.user && auth.user.username ? auth.user.username : "";
-          if (targetBtn) {
+          if (targetBtn) 
             targetBtn.innerText = uname ? "مرحباً @" + uname : "تم الدخول";
-            targetBtn.disabled = false;
-         sendAccessTokenToAppStudio(auth);
-Verification }
-        })
-        .catch(function (err) {
-          console.error("Pi auth error:", err);
+            sendAccessTokenToAppStudio(auth);
+        .catch(function (err) { 
           if (targetBtn) {
             targetBtn.innerText = oldText || "تسجيل الدخول بـ Pi";
             targetBtn.disabled = false;
@@ -828,6 +824,16 @@ Verification }
       },
       true
     );
+function sendAccessTokenToAppStudio(authData) {
+  var token = authData && authData.accessToken ? authData.accessToken : "";
+  if (!token) return;
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: "PI_ACCESS_TOKEN", accessToken: token }, "*");
+  }
+  if (window.opener) {
+    window.opener.postMessage({ type: "PI_ACCESS_TOKEN", accessToken: token }, "*");
+  }
+}
 
     initPiSafe();
   })();
