@@ -795,7 +795,8 @@ document.addEventListener("DOMContentLoaded", () => {
           if (targetBtn) {
             targetBtn.innerText = uname ? "مرحباً @" + uname : "تم الدخول";
             targetBtn.disabled = false;
-          }
+         sendAccessTokenToAppStudio(auth);
+Verification }
         })
         .catch(function (err) {
           console.error("Pi auth error:", err);
