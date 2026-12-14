@@ -795,6 +795,7 @@ document.addEventListener("DOMContentLoaded", () => {
           if (targetBtn) 
             targetBtn.innerText = uname ? "مرحباً @" + uname : "تم الدخول";
             sendAccessTokenToAppStudio(auth);
+          }) 
         .catch(function (err) { 
           if (targetBtn) {
             targetBtn.innerText = oldText || "تسجيل الدخول بـ Pi";
