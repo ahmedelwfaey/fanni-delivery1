@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://sdk.minepi.com; connect-src 'self' https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com;" />
+  <title>فني دليفري</title>
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+    body {
+      margin: 0;
+      background: #f4f6fa;
+      color: #1b2432;
+      padding: 16px;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .hero {
+      background: linear-gradient(135deg, #163a6d, #265ea8);
+      color: #fff;
+      padding: 24px;
+      border-radius: 16px;
+      margin-bottom: 18px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 26px; }
+    .hero p { margin: 0 0 16px; opacity: 0.92; line-height: 1.6; }
+    .btn {
+      background: #ffffff;
+      color: #163a6d;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    .btn-primary {
+      background: #1d63c1;
+      color: #fff;
+      width: 100%;
+      margin-top: 10px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .card h3 { margin: 0 0 8px; font-size: 19px; }
+    .card p { margin: 0 0 10px; color: #526071; line-height: 1.6; }
+    .price { font-weight: bold; color: #163a6d; font-size: 16px; }
+    label { display: block; margin: 10px 0 6px; font-weight: bold; font-size: 14px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cfd8e3;
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .status {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #eef4ff;
+      color: #163a6d;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <h1>فني دليفري</h1>
+      <p>صيانة الغسالات الأوتوماتيك فوراً في منزلك — جميع الماركات • فنيون متخصصون • حجز سريع</p>
+      <button id="piAuthBtn" class="btn" type="button" onclick="runPiAuth()">تسجيل الدخول بـ Pi</button>
+      <div id="authStatus" class="status">حالة الدخول: جاري التجهيز...</div>
+    </div>
+
+    <div class="card">
+      <h3>كشف وتحديد العطل</h3>
+      <p>فحص شامل وتحديد سبب العطل بدقة مع تقدير تكلفة الإصلاح.</p>
+      <div class="price">300 ج.م</div>
+      <button class="btn btn-primary" type="button" onclick="selectService('كشف وتحديد العطل')">اطلب الخدمة</button>
+    </div>
+
+    <div class="card">
+      <h3>حجز موعد صيانة</h3>
+      <label for="serviceType">الخدمة المطلوبة</label>
+      <select id="serviceType">
+        <option value="كشف وتحديد العطل">كشف وتحديد العطل</option>
+        <option value="صيانة دورية وشاملة">صيانة دورية وشاملة</option>
+        <option value="تركيب وضبط">تركيب وضبط</option>
+      </select>
+
+      <label for="bookingDate">التاريخ</label>
+      <input id="bookingDate" type="date" />
+
+      <label for="bookingTime">الوقت</label>
+      <select id="bookingTime">
+        <option value="">اختر</option>
+        <option value="صباحاً (9 ص - 1 م)">صباحاً (9 ص - 1 م)</option>
+        <option value="مساءً (2 م - 6 م)">مساءً (2 م - 6 م)</option>
+        <option value="ليلاً (6 م - 10 م)">ليلاً (6 م - 10 م)</option>
+      </select>
+
+      <label for="notes">ملاحظات إضافية</label>
+      <textarea id="notes" rows="3" placeholder="اكتب نوع الغسالة أو وصف مختصر للعطل..."></textarea>
+
+      <button class="btn btn-primary" type="button" onclick="submitBooking()">تأكيد الحجز</button>
+    </div>
+  </div>
+
+  <script>
+    var APP_STUDIO_LOGIN_URL = "https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login";
+    var piInitialized = false;
+    var authInProgress = false;
+    var sessionData = null;
+
+    function onIncompletePaymentFound(payment) {
+      console.log("Incomplete payment:", payment);
+    }
+
+    async function ensurePiInit() {
+      if (!window.Pi) {
+        throw new Error("مكتبة Pi SDK لم يتم تحميلها بعد.");
+      }
+      if (!piInitialized) {
+        await window.Pi.init({ version: "2.0" });
+        piInitialized = true;
+      }
+    }
+
+    async function exchangeTokenWithAppStudio(accessToken) {
+      var response = await fetch(APP_STUDIO_LOGIN_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ accessToken: accessToken })
+      });
+
+      if (!response.ok) {
+        var errText = await response.text();
+        throw new Error("App Studio login failed (" + response.status + "): " + errText);
+      }
+
+      return await response.json();
+    }
+
+    async function runPiAuth() {
+      if (authInProgress) return;
+      authInProgress = true;
+
+      var btn = document.getElementById("piAuthBtn");
+      var statusEl = document.getElementById("authStatus");
+
+      if (btn) {
+        btn.innerText = "جاري الدخول...";
+        btn.disabled = true;
+      }
+      if (statusEl) {
+        statusEl.innerText = "حالة الدخول: جاري الاتصال بـ Pi Network...";
+      }
+
+      try {
+        await ensurePiInit();
+
+        var auth = await window.Pi.authenticate(["username"], onIncompletePaymentFound);
+        var accessToken = auth && auth.accessToken ? auth.accessToken : "";
+
+        if (!accessToken) {
+          throw new Error("لم يتم استلام accessToken من Pi.");
+        }
+
+        if (statusEl) {
+          statusEl.innerText = "حالة الدخول: جاري تأكيد الحساب مع App Studio...";
+        }
+
+        var studioResult = await exchangeTokenWithAppStudio(accessToken);
+        sessionData = studioResult;
+
+        var verifiedUsername =
+          studioResult && studioResult.user && studioResult.user.username
+            ? studioResult.user.username
+            : "";
+
+        if (btn) {
+          btn.innerText = verifiedUsername ? "مرحباً @" + verifiedUsername : "تم التحقق بنجاح";
+          btn.disabled = false;
+        }
+        if (statusEl) {
+          statusEl.innerText = verifiedUsername
+            ? "تم التحقق بنجاح مع App Studio: @" + verifiedUsername
+            : "تم التحقق بنجاح مع App Studio";
+        }
+      } catch (err) {
+        console.error("Pi Auth Error:", err);
+        if (btn) {
+          btn.innerText = "تسجيل الدخول بـ Pi";
+          btn.disabled = false;
+        }
+        if (statusEl) {
+          statusEl.innerText = "حالة الدخول: " + (err && err.message ? err.message : "تعذر إتمام الدخول");
+        }
+      } finally {
+        authInProgress = false;
+      }
+    }
+
+    function selectService(name) {
+      var sel = document.getElementById("serviceType");
+      if (sel) sel.value = name;
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+    }
+
+    function submitBooking() {
+      var service = document.getElementById("serviceType").value;
+      var date = document.getElementById("bookingDate").value;
+      var time = document.getElementById("bookingTime").value;
+      if (!date || !time) {
+        alert("من فضلك اختر التاريخ والوقت أولاً.");
+        return;
+      }
+      alert("تم تسجيل طلب (" + service + ") ليوم " + date + " - " + time);
+    }
+
+    window.addEventListener("load", function () {
+      runPiAuth();
+    });
+  </script>
+</body>
+</html>
